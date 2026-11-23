@@ -18,11 +18,21 @@ from django.contrib import admin
 from django.urls import include, path
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from config import settings
+
 urlpatterns = [
     path('django-admin/', admin.site.urls),
 
     # API
     path('api/', include('apps.users.urls')),
     path('api/schedule/', include('apps.schedule.urls')),
+    path('api/gallery/', include('apps.gallery.urls')),
     path('api/auth/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 ]
+
+# В dev медиа отдаёт Django: в docker это делает nginx, но прямой доступ
+# к :8000 и dev-сервер фронтенда (quasar dev) должны видеть те же файлы.
+if settings.DEBUG and settings.GALLERY_STORAGE != 's3':
+    from django.conf.urls.static import static
+
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -56,6 +56,7 @@ LOCAL_APPS = [
     'apps.core',
     'apps.users',
     'apps.schedule',
+    'apps.gallery',
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -149,6 +150,55 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+
+# --- Хранилище файлов галереи ---
+#
+# По умолчанию оригиналы и результаты обработки лежат в MEDIA_ROOT.
+# GALLERY_STORAGE=s3 переключает Django на S3-совместимое хранилище
+# (MinIO или AWS) — код моделей и задач обработки при этом не меняется.
+
+GALLERY_STORAGE = os.getenv('GALLERY_STORAGE', 'filesystem').lower()
+
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+    },
+}
+
+if GALLERY_STORAGE == 's3':
+    STORAGES['default'] = {
+        'BACKEND': 'storages.backends.s3.S3Storage',
+        'OPTIONS': {
+            'bucket_name': os.getenv('AWS_STORAGE_BUCKET_NAME', 'sergievskiy-media'),
+            'endpoint_url': os.getenv('AWS_S3_ENDPOINT_URL') or None,
+            'region_name': os.getenv('AWS_S3_REGION_NAME', 'us-east-1'),
+            'access_key': os.getenv('AWS_ACCESS_KEY_ID') or None,
+            'secret_key': os.getenv('AWS_SECRET_ACCESS_KEY') or None,
+            'custom_domain': os.getenv('AWS_S3_CUSTOM_DOMAIN') or None,
+            'file_overwrite': False,
+            'querystring_auth': os.getenv('AWS_QUERYSTRING_AUTH', 'false').lower()
+            == 'true',
+        },
+    }
+    # Публичный адрес хранилища: без custom_domain файлы отдаёт сам S3.
+    MEDIA_URL = os.getenv('AWS_S3_MEDIA_URL', '/media/')
+
+# Ограничения на размер загружаемого файла (проверяются и на фронте, и в API).
+GALLERY_MAX_UPLOAD_MB = int(os.getenv('GALLERY_MAX_UPLOAD_MB', '200'))
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = GALLERY_MAX_UPLOAD_MB * 1024 * 1024
+
+# Параметры обработки медиа в Celery.
+GALLERY_IMAGE_FULL_SIZE = int(os.getenv('GALLERY_IMAGE_FULL_SIZE', '1600'))
+GALLERY_IMAGE_THUMB_SIZE = int(os.getenv('GALLERY_IMAGE_THUMB_SIZE', '480'))
+GALLERY_WEBP_QUALITY = int(os.getenv('GALLERY_WEBP_QUALITY', '82'))
+GALLERY_HLS_SEGMENT_SECONDS = int(os.getenv('GALLERY_HLS_SEGMENT_SECONDS', '6'))
+GALLERY_VIDEO_MAX_HEIGHT = int(os.getenv('GALLERY_VIDEO_MAX_HEIGHT', '720'))
+GALLERY_VIDEO_WEBM = os.getenv('GALLERY_VIDEO_WEBM', 'true').lower() == 'true'
 
 
 # Default primary key field type
