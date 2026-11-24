@@ -200,6 +200,14 @@ class NewsApiTests(APITestCase):
         post = NewsPost.objects.get(pk=response.json()['id'])
         self.assertNotIn('script', post.body)
 
+    def test_post_without_cover_is_ready(self):
+        """Новость без обложки не должна висеть в «обложка обрабатывается»."""
+        self.client.force_authenticate(self.admin)
+        response = self.client.post('/api/news/posts/', {'title': 'Без обложки'})
+        self.assertEqual(response.status_code, 201)
+        post = NewsPost.objects.get(pk=response.json()['id'])
+        self.assertEqual(post.cover_status, NewsPost.CoverStatus.READY)
+
     def test_reply_to_foreign_post_rejected(self):
         other = NewsPost.objects.create(
             title='Другая', is_published=True, author=self.admin,

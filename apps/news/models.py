@@ -30,8 +30,8 @@ class NewsPost(models.Model):
     cover_original — исходный файл; удаляется Celery-задачей после
     обработки (WebP, кроп 16:9).
 
-    status:
-      ready     — обложка обработана, можно показывать
+    cover_status:
+      ready     — обрабатывать нечего (нет обложки) или она уже готова
       processing — файл на конвертации
       pending   — файл загружен, ожидает очереди
       error     — конвертация провалилась
@@ -72,7 +72,9 @@ class NewsPost(models.Model):
         'статус обложки',
         max_length=12,
         choices=CoverStatus.choices,
-        default=CoverStatus.PENDING,
+        # По умолчанию обрабатывать нечего: pending ставится только когда
+        # файл реально загружен и задача поставлена в очередь.
+        default=CoverStatus.READY,
         db_index=True,
     )
     cover_width = models.IntegerField('ширина', null=True, blank=True)
