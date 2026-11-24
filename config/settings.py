@@ -261,11 +261,20 @@ CORS_ALLOW_CREDENTIALS = True
 
 # --- Channels (WebSocket, слой каналов) ---
 
+CHANNELS_REDIS_URL = os.getenv('CHANNELS_REDIS_URL', 'redis://redis:6379/2')
+
 CHANNEL_LAYERS = {
     'default': {
         'BACKEND': 'channels_redis.core.RedisChannelLayer',
         'CONFIG': {
-            'hosts': [os.getenv('CHANNELS_REDIS_URL', 'redis://localhost:6379/2')],
+            # redis-py >= 8.2 по умолчанию ставит socket_timeout=5с — ровно
+            # столько же, сколько channels_redis ждёт в BZPOPMIN. Таймауты
+            # срабатывают одновременно, и вместо пустого результата прилетает
+            # redis TimeoutError, который рвёт WebSocket. Даём запас.
+            'hosts': [{
+                'address': CHANNELS_REDIS_URL,
+                'socket_timeout': 30,
+            }],
         },
     },
 }
@@ -281,9 +290,10 @@ NEWS_COMMENT_MAX_LENGTH = int(os.getenv('NEWS_COMMENT_MAX_LENGTH', '2000'))
 
 
 # Celery
-CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://localhost:6379/0')
-CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', 'redis://localhost:6379/1')
+CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://redis:6379/0')
+CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', 'redis://redis:6379/1')
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TIMEZONE = TIME_ZONE
+
