@@ -50,6 +50,7 @@ THIRD_PARTY_APPS = [
     'rest_framework',
     'rest_framework_simplejwt',
     'corsheaders',
+    'channels',
 ]
 
 LOCAL_APPS = [
@@ -57,9 +58,12 @@ LOCAL_APPS = [
     'apps.users',
     'apps.schedule',
     'apps.gallery',
+    'apps.news',
 ]
 
-INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
+# daphne должен идти раньше django.contrib.staticfiles — иначе runserver
+# не переключается на ASGI, а WebSocket-уведомления не работают.
+INSTALLED_APPS = ['daphne'] + DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
@@ -90,6 +94,9 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'config.wsgi.application'
+
+# ASGI нужен для Django Channels (WebSocket-уведомления модерации).
+ASGI_APPLICATION = 'config.asgi.application'
 
 
 # Database
@@ -250,6 +257,27 @@ CORS_ALLOWED_ORIGINS = [
     'http://127.0.0.1:9000',
 ]
 CORS_ALLOW_CREDENTIALS = True
+
+
+# --- Channels (WebSocket, слой каналов) ---
+
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {
+            'hosts': [os.getenv('CHANNELS_REDIS_URL', 'redis://localhost:6379/2')],
+        },
+    },
+}
+
+
+# --- Новости (раздел) ---
+
+NEWS_IMAGE_WIDTH = int(os.getenv('NEWS_IMAGE_WIDTH', '1600'))
+NEWS_THUMB_WIDTH = int(os.getenv('NEWS_THUMB_WIDTH', '640'))
+NEWS_WEBP_QUALITY = int(os.getenv('NEWS_WEBP_QUALITY', '82'))
+NEWS_MAX_UPLOAD_MB = int(os.getenv('NEWS_MAX_UPLOAD_MB', '10'))
+NEWS_COMMENT_MAX_LENGTH = int(os.getenv('NEWS_COMMENT_MAX_LENGTH', '2000'))
 
 
 # Celery
