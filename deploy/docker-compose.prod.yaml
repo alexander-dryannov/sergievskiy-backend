@@ -1,0 +1,157 @@
+# Production-стек сайта.
+#
+# Запуск из каталога backend:
+#   docker build -t sergievskiy-front ../front
+#   docker compose --env-file .env -f deploy/docker-compose.prod.yaml up -d --build
+#
+# Наружу опубликован только nginx (80, при необходимости 443).
+# db, redis, backend, celery и front доступны только внутри docker-сети —
+# их порты наружу не пробрасываются.
+#
+# Перед запуском на сервере проверьте .env:
+#   DJANGO_SECRET_KEY  — случайная строка, не из .env.example
+#   DJANGO_ALLOWED_HOSTS — домен сайта
+#   POSTGRES_PASSWORD  — надёжный пароль
+# DJANGO_DEBUG принудительно выключен ниже, независимо от значения в .env.
+#
+# Проект называется так же, как у deploy/docker-compose.yaml, поэтому стеки
+# используют одни volume'ы (БД и медиа) и не могут работать одновременно.
+
+name: sergievskiy
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sergievskiy}
+      POSTGRES_USER: ${POSTGRES_USER:-sergievskiy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sergievskiy}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sergievskiy} -d ${POSTGRES_DB:-sergievskiy}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: always
+    logging: *default-logging
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: always
+    logging: *default-logging
+
+  backend:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    env_file:
+      - ../.env
+    environment:
+      DJANGO_DEBUG: "False"
+    # daphne, а не runserver: production-сервер и WebSocket (Channels) в одном процессе.
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             daphne -b 0.0.0.0 -p 8000 config.asgi:application"
+    volumes:
+      - media:/app/media
+      - static:/app/staticfiles
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import socket; socket.create_connection(('127.0.0.1', 8000), 3)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: always
+    logging: *default-logging
+
+  celery:
+    build:
+      context: ..
+      dockerfile: Dockerfile.celery
+    env_file:
+      - ../.env
+    environment:
+      DJANGO_DEBUG: "False"
+    volumes:
+      - media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: always
+    logging: *default-logging
+
+  # SPA собирается отдельно, из каталога front:
+  #   docker build -t sergievskiy-front ../front
+  front:
+    image: sergievskiy-front:latest
+    pull_policy: never
+    restart: always
+    logging: *default-logging
+
+  nginx:
+    image: nginx:1.29-alpine
+    ports:
+      - "80:80"
+      # При включении HTTPS добавьте монтирование сертификатов и раскомментируйте:
+      # - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - media:/var/www/media:ro
+      - static:/var/www/static:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      front:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: always
+    logging: *default-logging
+
+  # S3-совместимое хранилище медиа (GALLERY_STORAGE=s3).
+  # Порт наружу не публикуется: backend обращается к http://minio:9000
+  # внутри сети, консоль доступна только через ssh-туннель на 9001.
+  minio:
+    image: minio/minio:latest
+    profiles: ["s3"]
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${AWS_S3_ACCESS_KEY_ID:-sergievskiy}
+      MINIO_ROOT_PASSWORD: ${AWS_S3_SECRET_ACCESS_KEY:-sergievskiy}
+    volumes:
+      - miniodata:/data
+    restart: always
+    logging: *default-logging
+
+volumes:
+  pgdata:
+  redisdata:
+  media:
+  static:
+  miniodata:

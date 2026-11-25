@@ -1,0 +1,111 @@
+# Запуск из каталога backend:
+#   docker build -t sergievskiy-front ../front
+#   docker compose --env-file .env -f deploy/docker-compose.yaml up -d --build
+#
+# Переменные для подстановки берутся из backend/.env (файл лежит рядом с
+# Dockerfile, а не рядом с compose-файлом), поэтому нужен --env-file .env.
+#
+# Все контексты сборки заданы относительно backend: образы backend и celery
+# собираются из Dockerfile в корне backend. Front в этом compose не собирается —
+# его образ нужно собрать заранее (см. сервис front).
+
+name: sergievskiy
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sergievskiy}
+      POSTGRES_USER: ${POSTGRES_USER:-sergievskiy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sergievskiy}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sergievskiy} -d ${POSTGRES_DB:-sergievskiy}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    env_file:
+      - ../.env
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  celery:
+    build:
+      context: ..
+      dockerfile: Dockerfile.celery
+    env_file:
+      - ../.env
+    volumes:
+      - media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # SPA собирается отдельно, из каталога front:
+  #   docker build -t sergievskiy-front ../front
+  # compose только запускает готовый локальный образ, исходники front не нужны.
+  front:
+    image: sergievskiy-front:latest
+    pull_policy: never
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.29-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - media:/var/www/media:ro
+    depends_on:
+      - backend
+      - front
+    restart: unless-stopped
+
+  # S3-совместимое хранилище медиа (GALLERY_STORAGE=s3).
+  # Включается профилем: docker compose -f deploy/docker-compose.yaml --profile s3 up -d
+  minio:
+    image: minio/minio:latest
+    profiles: ["s3"]
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${AWS_S3_ACCESS_KEY_ID:-sergievskiy}
+      MINIO_ROOT_PASSWORD: ${AWS_S3_SECRET_ACCESS_KEY:-sergievskiy}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  media:
+  miniodata:
