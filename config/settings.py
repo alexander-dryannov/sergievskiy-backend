@@ -59,6 +59,7 @@ LOCAL_APPS = [
     'apps.schedule',
     'apps.gallery',
     'apps.news',
+    'apps.clergy',
 ]
 
 # daphne должен идти раньше django.contrib.staticfiles — иначе runserver
@@ -287,6 +288,14 @@ NEWS_THUMB_WIDTH = int(os.getenv('NEWS_THUMB_WIDTH', '640'))
 NEWS_WEBP_QUALITY = int(os.getenv('NEWS_WEBP_QUALITY', '82'))
 NEWS_MAX_UPLOAD_MB = int(os.getenv('NEWS_MAX_UPLOAD_MB', '10'))
 NEWS_COMMENT_MAX_LENGTH = int(os.getenv('NEWS_COMMENT_MAX_LENGTH', '2000'))
+
+
+# --- Духовенство (раздел) ---
+
+CLERGY_PHOTO_WIDTH = int(os.getenv('CLERGY_PHOTO_WIDTH', '600'))
+CLERGY_AVATAR_SIZE = int(os.getenv('CLERGY_AVATAR_SIZE', '160'))
+CLERGY_WEBP_QUALITY = int(os.getenv('CLERGY_WEBP_QUALITY', '82'))
+CLERGY_MAX_UPLOAD_MB = int(os.getenv('CLERGY_MAX_UPLOAD_MB', '10'))
 
 
 # Celery

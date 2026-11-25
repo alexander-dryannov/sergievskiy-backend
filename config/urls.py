@@ -28,6 +28,7 @@ urlpatterns = [
     path('api/schedule/', include('apps.schedule.urls')),
     path('api/gallery/', include('apps.gallery.urls')),
     path('api/news/', include('apps.news.urls')),
+    path('api/clergy/', include('apps.clergy.urls')),
     path('api/auth/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 ]
 
