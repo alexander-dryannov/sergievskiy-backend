@@ -60,6 +60,7 @@ LOCAL_APPS = [
     'apps.gallery',
     'apps.news',
     'apps.clergy',
+    'apps.contacts',
 ]
 
 # daphne должен идти раньше django.contrib.staticfiles — иначе runserver

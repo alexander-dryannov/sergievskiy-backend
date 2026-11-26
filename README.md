@@ -20,7 +20,7 @@ REST API и WebSocket-уведомления для сайта храма: ра�
 ```
 sergievskiy/
 ├── backend/                 # этот репозиторий
-│   ├── apps/                # Django-приложения (core, users, schedule, gallery, news, clergy)
+│   ├── apps/                # Django-приложения (core, users, schedule, gallery, news, clergy, contacts)
 │   ├── config/              # settings, urls, asgi, celery
 │   ├── deploy/
 │   │   ├── docker-compose.yaml       # dev-стек: db, redis, backend, celery, front, nginx, minio
@@ -220,6 +220,7 @@ MinIO в dev-стеке: API на <http://localhost:9000>, консоль на <
 | `/api/gallery/` | галерея |
 | `/api/news/` | новости и комментарии |
 | `/api/clergy/` | духовенство |
+| `/api/contacts/` | контакты храма (singleton) |
 
 WebSocket-уведомления модерации новостей: `/ws/notifications/` (JWT
 передаётся в query-параметре, см. `apps/news/middleware.py`).
