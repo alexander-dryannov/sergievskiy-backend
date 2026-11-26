@@ -26,7 +26,16 @@ class ContactInfoSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ContactInfo
-        fields = ['address', 'yandex_map_iframe', 'phones', 'emails']
+        fields = [
+            'address',
+            'map_provider',
+            'yandex_map_iframe',
+            'map_lat',
+            'map_lng',
+            'map_zoom',
+            'phones',
+            'emails',
+        ]
 
     def get_phones(self, obj: ContactInfo) -> list[dict]:
         return ContactPhoneSerializer(obj.phones.all(), many=True).data
@@ -48,13 +57,26 @@ class ContactInfoWriteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ContactInfo
-        fields = ['address', 'yandex_map_iframe', 'phones', 'emails']
+        fields = [
+            'address',
+            'map_provider',
+            'yandex_map_iframe',
+            'map_lat',
+            'map_lng',
+            'map_zoom',
+            'phones',
+            'emails',
+        ]
 
     def to_internal_value(self, data):
         if isinstance(data, QueryDict):
             data = data.dict()
         else:
             data = dict(data)
+        # Пустые строки из формы ломают DecimalField — трактуем как «не задано».
+        for field in ('map_lat', 'map_lng'):
+            if data.get(field) == '':
+                data[field] = None
         return super().to_internal_value(data)
 
     def _parse_list(self, raw, name: str) -> list:
@@ -110,6 +132,18 @@ class ContactInfoWriteSerializer(serializers.ModelSerializer):
         if not value:
             raise serializers.ValidationError('Укажите адрес храма.')
         return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        # Координаты проверяем только когда способ карты явно выбран в запросе:
+        # PATCH одного адреса не должен требовать координат.
+        if attrs.get('map_provider') == 'osm':
+            if attrs.get('map_lat') is None or attrs.get('map_lng') is None:
+                raise serializers.ValidationError({
+                    'map_lat': 'Укажите координаты для OpenStreetMap.',
+                    'map_lng': 'Укажите координаты для OpenStreetMap.',
+                })
+        return attrs
 
     def create(self, validated_data) -> ContactInfo:
         phones, emails = self._clean(validated_data)

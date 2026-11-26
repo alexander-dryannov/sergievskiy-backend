@@ -32,7 +32,11 @@ class ContactInfoView(APIView):
         if instance is None:
             return Response({
                 'address': '',
+                'map_provider': '',
                 'yandex_map_iframe': '',
+                'map_lat': None,
+                'map_lng': None,
+                'map_zoom': 16,
                 'phones': [],
                 'emails': [],
             })

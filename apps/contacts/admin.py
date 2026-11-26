@@ -20,7 +20,17 @@ class ContactInfoAdmin(admin.ModelAdmin):
     list_display = ('__str__', 'address')
     inlines = [ContactPhoneInline, ContactEmailInline]
     fieldsets = (
-        (None, {'fields': ('address', 'yandex_map_iframe')}),
+        (None, {'fields': ('address',)}),
+        ('Карта', {
+            'fields': (
+                'map_provider', 'yandex_map_iframe',
+                ('map_lat', 'map_lng'), 'map_zoom',
+            ),
+            'description': (
+                'Выберите «Яндекс.Карта» и вставьте iframe-код либо '
+                '«OpenStreetMap» и укажите координаты храма.'
+            ),
+        }),
     )
 
     def has_add_permission(self, request):

@@ -103,3 +103,38 @@ class ContactInfoApiTests(APITestCase):
         response = self.client.patch('/api/contacts/info/', {'address': '  '})
         self.assertEqual(response.status_code, 400)
         self.assertIn('address', response.json())
+
+    def test_osm_requires_coordinates(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.patch('/api/contacts/info/', {
+            'address': 'Москва',
+            'map_provider': 'osm',
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('map_lat', response.json())
+
+    def test_osm_with_coordinates_saved(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.patch('/api/contacts/info/', {
+            'address': 'Москва',
+            'map_provider': 'osm',
+            'map_lat': '55.755826',
+            'map_lng': '37.617300',
+            'map_zoom': 15,
+        })
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data['map_provider'], 'osm')
+        self.assertEqual(float(data['map_lat']), 55.755826)
+        self.assertEqual(float(data['map_lng']), 37.617300)
+        self.assertEqual(data['map_zoom'], 15)
+
+    def test_yandex_provider_needs_no_coordinates(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.patch('/api/contacts/info/', {
+            'address': 'Москва',
+            'map_provider': 'yandex',
+            'yandex_map_iframe': '<iframe src="https://yandex.ru/map-widget/"></iframe>',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['map_provider'], 'yandex')

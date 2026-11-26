@@ -58,11 +58,45 @@ class ContactEmail(models.Model):
 class ContactInfo(models.Model):
     """Единственная запись контактов храма (singleton)."""
 
+    class MapProvider(models.TextChoices):
+        NONE = '', 'Без карты'
+        YANDEX = 'yandex', 'Яндекс.Карта (iframe)'
+        OSM = 'osm', 'OpenStreetMap (Leaflet)'
+
     address = models.CharField('адрес храма', max_length=300, blank=True)
+    map_provider = models.CharField(
+        'карта',
+        max_length=10,
+        choices=MapProvider.choices,
+        blank=True,
+        default=MapProvider.NONE,
+        help_text='Способ показа карты на публичной странице.',
+    )
     yandex_map_iframe = models.TextField(
         'код вставки Яндекс.Карты',
         blank=True,
         help_text='Вставьте iframe-код из конструктора карт Яндекс',
+    )
+    map_lat = models.DecimalField(
+        'широта',
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        help_text='Для OpenStreetMap: широта (например, 55.755826)',
+    )
+    map_lng = models.DecimalField(
+        'долгота',
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        help_text='Для OpenStreetMap: долгота (например, 37.617300)',
+    )
+    map_zoom = models.PositiveSmallIntegerField(
+        'масштаб',
+        default=16,
+        help_text='Для OpenStreetMap: масштаб карты (1–19)',
     )
 
     class Meta:
@@ -71,4 +105,5 @@ class ContactInfo(models.Model):
 
     def __str__(self) -> str:
         return 'Контакты храма'
+
 
