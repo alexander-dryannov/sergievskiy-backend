@@ -24,6 +24,7 @@ urlpatterns = [
     path('django-admin/', admin.site.urls),
 
     # API
+    path('api/', include('apps.core.urls')),
     path('api/', include('apps.users.urls')),
     path('api/schedule/', include('apps.schedule.urls')),
     path('api/gallery/', include('apps.gallery.urls')),

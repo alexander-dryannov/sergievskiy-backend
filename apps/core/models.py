@@ -85,3 +85,116 @@ class User(AbstractUser):
     @property
     def is_parishioner(self) -> bool:
         return self.role == self.Role.USER
+
+
+# --- Site settings ---
+
+
+class SiteSettings(models.Model):
+    """Настройки сайта: одна запись (singleton)."""
+
+    class Meta:
+        verbose_name = 'настройки сайта'
+        verbose_name_plural = 'настройки сайта'
+
+    # --- Шапка (BrandMark) ---
+
+    site_name = models.CharField(
+        'название храма (шапка)',
+        max_length=150,
+        default='Сергиевский храм',
+        help_text='Отображается в шапке сайта.',
+    )
+    site_subtitle = models.CharField(
+        'подзаголовок (шапка)',
+        max_length=150,
+        default='Приходской сайт',
+        blank=True,
+    )
+    site_icon = models.CharField(
+        'иконка шапки',
+        max_length=50,
+        default='church',
+        help_text='Название иконки Material Symbols.',
+    )
+    site_logo = models.FileField(
+        'логотип (изображение)',
+        upload_to='site/logo/',
+        null=True,
+        blank=True,
+        help_text='Заменит иконку в шапке.',
+    )
+
+    # --- Hero-блок на главной ---
+
+    hero_eyebrow = models.CharField(
+        'подзаголовок hero',
+        max_length=100,
+        default='Приходская жизнь',
+    )
+    hero_title = models.CharField(
+        'заголовок hero',
+        max_length=200,
+        default='Сергиевский храм',
+    )
+    hero_text = models.TextField(
+        'текст hero',
+        default='Дом молитвы и общины. Здесь вы найдёте расписание богослужений, новости прихода и возможность разделить служение с ближними.',
+    )
+    hero_icon = models.CharField(
+        'иконка hero',
+        max_length=50,
+        default='church',
+        help_text='Название иконки Material Symbols.',
+    )
+    hero_image = models.FileField(
+        'изображение hero',
+        upload_to='site/hero/',
+        null=True,
+        blank=True,
+        help_text='Заменит иконку в hero-блоке.',
+    )
+
+    # --- Кнопки hero ---
+
+    hero_btn1_label = models.CharField(
+        'первая кнопка (лейбл)',
+        max_length=100,
+        default='Расписание богослужений',
+    )
+    hero_btn1_icon = models.CharField(
+        'первая кнопка (иконка)',
+        max_length=50,
+        default='event',
+    )
+    hero_btn1_link = models.CharField(
+        'первая кнопка (ссылка)',
+        max_length=255,
+        default='/schedule',
+    )
+    hero_btn2_label = models.CharField(
+        'вторая кнопка (лейбл)',
+        max_length=100,
+        default='Новости прихода',
+    )
+    hero_btn2_icon = models.CharField(
+        'вторая кнопка (иконка)',
+        max_length=50,
+        default='arrow_forward',
+    )
+    hero_btn2_link = models.CharField(
+        'вторая кнопка (ссылка)',
+        max_length=255,
+        default='/news',
+    )
+
+    created_at = models.DateTimeField('создан', auto_now_add=True)
+    updated_at = models.DateTimeField('обновлён', auto_now=True)
+
+    def __str__(self) -> str:
+        return 'Настройки сайта'
+
+    def save(self, *args, **kwargs):
+        if not self.pk and SiteSettings.objects.exists():
+            raise ValueError('Допускается только одна запись SiteSettings.')
+        super().save(*args, **kwargs)
