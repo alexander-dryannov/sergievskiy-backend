@@ -1,7 +1,8 @@
 from rest_framework import serializers
+from rest_framework_simplejwt.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from apps.core.models import User
+from apps.core.models import SiteSettings, User
 
 
 class UserListSerializer(serializers.ModelSerializer):
@@ -89,6 +90,12 @@ class RegisterSerializer(serializers.ModelSerializer):
         fields = ['email', 'first_name', 'last_name', 'password', 'password_confirm']
 
     def validate(self, data):
+        # Регистрация во время работ бессмысленна: войти всё равно нельзя.
+        settings_obj = SiteSettings.objects.first()
+        if settings_obj and settings_obj.maintenance_mode:
+            raise serializers.ValidationError(
+                'На сайте ведутся технические работы. Регистрация временно недоступна.'
+            )
         if data['password'] != data['password_confirm']:
             raise serializers.ValidationError({
                 'password_confirm': 'Пароли не совпадают',
@@ -107,6 +114,17 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs):
         data = super().validate(attrs)
+
+        # В режиме «ведутся работы» пускаем только администраторов:
+        # остальным вход закрыт, пока режим не выключат.
+        settings_obj = SiteSettings.objects.first()
+        if settings_obj and settings_obj.maintenance_mode and not self.user.is_admin:
+            raise AuthenticationFailed(
+                'На сайте ведутся технические работы. '
+                'Вход доступен только администраторам.',
+                code='maintenance_mode',
+            )
+
         data['user'] = ProfileSerializer(self.user).data
         return data
 

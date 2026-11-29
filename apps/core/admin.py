@@ -23,9 +23,13 @@ class SiteSettingsAdmin(admin.ModelAdmin):
                 'hero_btn2_label', 'hero_btn2_icon', 'hero_btn2_link',
             ),
         }),
-        ('Статистика', {'fields': ('created_at', 'updated_at')}),
+        ('Обслуживание', {
+            'description': 'Режим «Ведутся работы»: все незалогиненные и обычные пользователи увидят заглушку. Администраторы сохраняют доступ.',
+            'fields': ('maintenance_mode',),
+        }),
+        ('Статистика', {'fields': ('created_at', 'updated_at', 'auth_invalid_before')}),
     )
-    readonly_fields = ('created_at', 'updated_at')
+    readonly_fields = ('created_at', 'updated_at', 'auth_invalid_before')
 
     def has_add_permission(self, request):
         return not SiteSettings.objects.exists()

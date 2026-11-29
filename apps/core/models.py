@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.utils import timezone
 
 
 class UserManager(BaseUserManager):
@@ -188,6 +191,21 @@ class SiteSettings(models.Model):
         default='/news',
     )
 
+    # --- Работы на сайте ---
+
+    maintenance_mode = models.BooleanField(
+        'ведутся работы',
+        default=False,
+        help_text='Закрывает сайт для посетителей: доступны только администраторы.',
+    )
+    auth_invalid_before = models.DateTimeField(
+        'разлогинить до',
+        null=True,
+        blank=True,
+        editable=False,
+        help_text='Токены, выданные раньше этой отметки, недействительны.',
+    )
+
     created_at = models.DateTimeField('создан', auto_now_add=True)
     updated_at = models.DateTimeField('обновлён', auto_now=True)
 
@@ -197,4 +215,16 @@ class SiteSettings(models.Model):
     def save(self, *args, **kwargs):
         if not self.pk and SiteSettings.objects.exists():
             raise ValueError('Допускается только одна запись SiteSettings.')
+        if self.pk:
+            # Любое сохранение настроек — из django-admin или из админки сайта —
+            # аннулирует ранее выданные токены: все, кроме администраторов,
+            # оказываются разлогинены. Ленивое создание записи (публичный GET)
+            # сессии не трогает — там ещё нечего аннулировать.
+            #
+            # claim iat в JWT целочисленный (секунды), поэтому берём конец
+            # текущей секунды: иначе токен, выданный за доли секунды до
+            # сохранения, считался бы свежим и остался бы валидным.
+            self.auth_invalid_before = (
+                timezone.now().replace(microsecond=0) + timedelta(seconds=1)
+            )
         super().save(*args, **kwargs)

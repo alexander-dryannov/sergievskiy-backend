@@ -19,6 +19,7 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
             'hero_icon', 'hero_image_url',
             'hero_btn1_label', 'hero_btn1_icon', 'hero_btn1_link',
             'hero_btn2_label', 'hero_btn2_icon', 'hero_btn2_link',
+            'maintenance_mode',
         ]
 
     def get_site_logo_url(self, obj: SiteSettings) -> str:
@@ -54,6 +55,7 @@ class SiteSettingsWriteSerializer(serializers.ModelSerializer):
             'hero_icon', 'hero_image', 'remove_hero_image',
             'hero_btn1_label', 'hero_btn1_icon', 'hero_btn1_link',
             'hero_btn2_label', 'hero_btn2_icon', 'hero_btn2_link',
+            'maintenance_mode',
         ]
 
     def _validate_icon(self, value: str) -> str:
