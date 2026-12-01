@@ -82,6 +82,7 @@ class ClergyMemberSerializer(serializers.ModelSerializer):
             'is_published',
             'sort_order',
             'photo_status',
+            'photo_shape',
         ]
 
     def get_photo_url(self, obj: ClergyMember) -> str:
@@ -172,7 +173,7 @@ class ClergyMemberWriteSerializer(serializers.ModelSerializer):
         model = ClergyMember
         fields = [
             'id', 'rank', 'last_name', 'first_name', 'patronymic', 'position',
-            'photo', 'remove_photo',
+            'photo', 'remove_photo', 'photo_shape',
             'roles', 'deanery', 'current_position',
             'temple', 'city', 'street', 'house_number', 'biography',
             'secular_education_level',

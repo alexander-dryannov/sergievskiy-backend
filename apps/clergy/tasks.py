@@ -44,6 +44,31 @@ def _crop_square(image):
     return image.crop((left, top, left + side, top + side))
 
 
+# Соотношение сторон (w/h) для вертикального прямоугольника.
+PORTRAIT_RATIO = 3 / 4
+
+
+def _crop_to_shape(image, shape: str):
+    """Центральный кроп под форму кадра.
+
+    circle/square — квадрат 1:1; portrait — вертикальный прямоугольник 3:4.
+    Клиент уже кадрирует фото под выбранную форму, поэтому этот кроп чаще
+    всего no-op и служит защитой для прямой загрузки в Django-админке.
+    """
+    if shape != ClergyMember.PhotoShape.PORTRAIT:
+        return _crop_square(image)
+
+    width, height = image.size
+    target_w = int(round(height * PORTRAIT_RATIO))
+    if target_w >= width:
+        # Кадр шире, чем нужно: обрезаем высоту по центру.
+        target_h = int(round(width / PORTRAIT_RATIO))
+        top = (height - target_h) // 2
+        return image.crop((0, top, width, top + target_h))
+    left = (width - target_w) // 2
+    return image.crop((left, 0, left + target_w, height))
+
+
 def _to_webp(image, quality: int) -> bytes:
     buffer = BytesIO()
     image.save(buffer, format='WEBP', quality=quality, method=4)
@@ -64,7 +89,7 @@ def _drop_original(member: ClergyMember) -> None:
 
 @shared_task(bind=True, name='clergy.process_photo', max_retries=2)
 def process_photo(self, member_id: int) -> dict:
-    """Конвертирует оригинал фото в WebP 1:1 (полный размер + аватар)."""
+    """Конвертирует оригинал фото в WebP под выбранную форму кадра."""
     member = ClergyMember.objects.filter(pk=member_id).first()
     if member is None:
         return {'id': member_id, 'status': 'skipped'}
@@ -94,13 +119,14 @@ def process_photo(self, member_id: int) -> dict:
                     (config['width'], int(round(img.height * ratio))),
                     Image.LANCZOS,
                 )
-            square = _crop_square(img)
+            framed = _crop_to_shape(img, member.photo_shape)
 
-            avatar = square.copy()
+            # Аватар для списка всегда квадратный (миниатюры круглые).
+            avatar = _crop_square(framed)
             if avatar.width > config['avatar']:
                 avatar.thumbnail((config['avatar'], config['avatar']))
 
-            photo_bytes = _to_webp(square, config['quality'])
+            photo_bytes = _to_webp(framed, config['quality'])
             avatar_bytes = _to_webp(avatar, config['quality'])
 
         # Старые варианты заменяем новыми файлами.

@@ -39,6 +39,11 @@ class ClergyMember(models.Model):
         READY = 'ready', 'Готов'
         ERROR = 'error', 'Ошибка'
 
+    class PhotoShape(models.TextChoices):
+        CIRCLE = 'circle', 'Круг'
+        SQUARE = 'square', 'Квадрат'
+        PORTRAIT = 'portrait', 'Прямоугольник'
+
     # --- Обязательные поля карточки ---
 
     rank = models.CharField('сан', max_length=100)
@@ -76,6 +81,13 @@ class ClergyMember(models.Model):
         choices=PhotoStatus.choices,
         default=PhotoStatus.READY,
         db_index=True,
+    )
+    photo_shape = models.CharField(
+        'форма кадра',
+        max_length=12,
+        choices=PhotoShape.choices,
+        default=PhotoShape.CIRCLE,
+        help_text='Форма обрезанного фото (Circle/Square/Portrait)',
     )
 
     # --- Должности и место служения ---
