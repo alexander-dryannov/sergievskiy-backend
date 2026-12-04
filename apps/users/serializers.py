@@ -1,7 +1,13 @@
 from rest_framework import serializers
 from rest_framework_simplejwt.exceptions import AuthenticationFailed
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.serializers import (
+    TokenObtainPairSerializer,
+    TokenRefreshSerializer,
+)
+from rest_framework_simplejwt.settings import api_settings
+from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.core.authentication import session_block, token_issued_at
 from apps.core.models import SiteSettings, User
 
 
@@ -117,16 +123,35 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
         # В режиме «ведутся работы» пускаем только администраторов:
         # остальным вход закрыт, пока режим не выключат.
-        settings_obj = SiteSettings.objects.first()
-        if settings_obj and settings_obj.maintenance_mode and not self.user.is_admin:
-            raise AuthenticationFailed(
-                'На сайте ведутся технические работы. '
-                'Вход доступен только администраторам.',
-                code='maintenance_mode',
-            )
+        denial = session_block(self.user, None)
+        if denial is not None:
+            code, message = denial
+            raise AuthenticationFailed(message, code=code)
 
         data['user'] = ProfileSerializer(self.user).data
         return data
+
+
+class MaintenanceTokenRefreshSerializer(TokenRefreshSerializer):
+    """
+    Обновление токенов с теми же ограничениями, что и вход.
+
+    simplejwt проверяет у refresh-токена только подпись и срок действия:
+    аннулированный сохранением настроек access он переживает неделю и выдал
+    бы прихожанину новый, уже валидный токен.
+    """
+
+    def validate(self, attrs):
+        token = RefreshToken(attrs['refresh'])
+        user_id = token.get(api_settings.USER_ID_CLAIM)
+        user = None
+        if user_id is not None:
+            user = User.objects.filter(pk=user_id).first()
+        denial = session_block(user, token_issued_at(token))
+        if denial is not None:
+            code, message = denial
+            raise AuthenticationFailed(message, code=code)
+        return super().validate(attrs)
 
 
 class ChangePasswordSerializer(serializers.Serializer):
