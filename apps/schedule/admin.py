@@ -15,7 +15,7 @@ class DayInline(admin.TabularInline):
 class ServiceInline(admin.TabularInline):
     model = Service
     extra = 0
-    fields = ('time', 'kind', 'title', 'note')
+    fields = ('time', 'kind', 'title', 'note', 'is_feast')
     ordering = ('time',)
 
 
@@ -69,8 +69,8 @@ class DayAdmin(admin.ModelAdmin):
 
 @admin.register(Service)
 class ServiceAdmin(admin.ModelAdmin):
-    list_display = ('day', 'time', 'kind', 'title')
-    list_filter = ('kind',)
+    list_display = ('day', 'time', 'kind', 'title', 'is_feast')
+    list_filter = ('kind', 'is_feast')
     search_fields = ('title', 'note', 'day__dedication')
     list_select_related = ('day',)
     ordering = ('-day__date', 'time')

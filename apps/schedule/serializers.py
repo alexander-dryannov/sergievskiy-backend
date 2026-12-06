@@ -17,7 +17,7 @@ class ServiceSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Service
-        fields = ['id', 'day', 'time', 'kind', 'kind_display', 'title', 'note']
+        fields = ['id', 'day', 'time', 'kind', 'kind_display', 'title', 'note', 'is_feast']
         read_only_fields = ['id', 'day']
 
 
@@ -149,7 +149,7 @@ class ServiceWriteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Service
-        fields = ['id', 'day', 'time', 'kind', 'title', 'note']
+        fields = ['id', 'day', 'time', 'kind', 'title', 'note', 'is_feast']
 
     def validate_day(self, day: Day):
         # В неопубликованную седмицу писать может только администратор —

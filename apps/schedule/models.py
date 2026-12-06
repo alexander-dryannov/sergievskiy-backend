@@ -193,6 +193,13 @@ class Service(models.Model):
     )
     note = models.TextField('примечание', blank=True)
 
+    is_feast = models.BooleanField(
+        'праздничное',
+        default=False,
+        help_text='Отметьте, если богослужение относится к праздничному дню. '
+                  'Например, вечерня накануне праздника.',
+    )
+
     class Meta:
         verbose_name = 'богослужение'
         verbose_name_plural = 'богослужения'
