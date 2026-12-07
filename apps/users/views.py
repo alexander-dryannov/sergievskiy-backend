@@ -1,12 +1,13 @@
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
-from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.core.models import User
 from apps.core.permissions import IsSuperadmin
 from apps.users.serializers import (
     ChangePasswordSerializer,
     CustomTokenObtainPairSerializer,
+    MaintenanceTokenRefreshSerializer,
     ProfileSerializer,
     RegisterSerializer,
     UserAdminSerializer,
@@ -18,6 +19,12 @@ from apps.users.serializers import (
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
+
+
+class MaintenanceTokenRefreshView(TokenRefreshView):
+    """Refresh тоже закрыт для прихожан в режиме работ и после разлогина."""
+
+    serializer_class = MaintenanceTokenRefreshSerializer
 
 
 # --- Registration ---
