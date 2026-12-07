@@ -36,7 +36,6 @@ class FeastAdmin(admin.ModelAdmin):
                 'image_alt', 'image_width', 'image_height',
             ),
         }),
-        ('Ссылка', {'fields': ('link_url', 'link_label')}),
         ('Публикация', {'fields': ('is_published', 'author')}),
         ('Служебное', {'fields': ('created_at', 'updated_at')}),
     )

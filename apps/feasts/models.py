@@ -143,19 +143,6 @@ class Feast(models.Model):
         blank=True,
     )
 
-    link_url = models.CharField(
-        'ссылка «Подробнее»',
-        max_length=500,
-        blank=True,
-        help_text='Необязательно: относительный адрес или http(s)-ссылка.',
-    )
-    link_label = models.CharField(
-        'подпись ссылки',
-        max_length=100,
-        blank=True,
-        help_text='По умолчанию — «Подробнее».',
-    )
-
     is_published = models.BooleanField(
         'опубликован',
         default=False,

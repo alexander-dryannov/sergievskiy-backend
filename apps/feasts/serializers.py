@@ -29,7 +29,6 @@ class FeastSerializer(serializers.ModelSerializer):
             'duration_days', 'is_active',
             'image_url', 'image_shape', 'image_position', 'page_image_position',
             'image_alt', 'image_status',
-            'link_url', 'link_label',
             # Флаг нужен админ-ленте; для публики безвреден.
             'is_published',
             'created_at', 'updated_at',
@@ -54,7 +53,7 @@ class FeastWriteSerializer(serializers.ModelSerializer):
             'lead', 'body', 'start_date', 'end_date',
             'image', 'remove_image', 'image_shape', 'image_position',
             'page_image_position', 'image_alt',
-            'link_url', 'link_label', 'is_published',
+            'is_published',
         ]
         read_only_fields = ['id']
 
@@ -84,19 +83,6 @@ class FeastWriteSerializer(serializers.ModelSerializer):
     def validate_body(self, value: str) -> str:
         # XSS-фильтр: в базу уходит только разрешённая разметка QEditor.
         return sanitize_html(value)
-
-    def validate_link_url(self, value: str) -> str:
-        value = value.strip()
-        if not value:
-            return ''
-        if value.startswith(('/', '#', '?')):
-            return value
-        scheme, sep, _ = value.partition(':')
-        if sep and scheme.lower() not in ('http', 'https', 'mailto', 'tel'):
-            raise serializers.ValidationError(
-                'Ссылка должна быть относительной или начинаться с http(s).'
-            )
-        return value
 
     def validate_image(self, value):
         if value is None:
