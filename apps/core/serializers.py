@@ -19,6 +19,7 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
             'site_name', 'site_subtitle', 'site_icon', 'site_logo_url',
             'hero_eyebrow', 'hero_title', 'hero_text',
             'hero_icon', 'hero_image_url', 'hero_image_shape', 'hero_image_crop',
+            'hero_image_fit',
             'hero_btn1_label', 'hero_btn1_icon', 'hero_btn1_link',
             'hero_btn2_label', 'hero_btn2_icon', 'hero_btn2_link',
             'maintenance_mode',
@@ -59,6 +60,10 @@ class SiteSettingsWriteSerializer(serializers.ModelSerializer):
         choices=['circle', 'oval', 'oval-vertical', 'square', 'rectangle', 'vertical'],
     )
     hero_image_crop = serializers.JSONField(write_only=True, required=False)
+    hero_image_fit = serializers.ChoiceField(
+        write_only=True, required=False,
+        choices=['blend', 'plain'],
+    )
 
     class Meta:
         model = SiteSettings
@@ -67,7 +72,7 @@ class SiteSettingsWriteSerializer(serializers.ModelSerializer):
             'site_logo', 'remove_site_logo',
             'hero_eyebrow', 'hero_title', 'hero_text',
             'hero_icon', 'hero_image', 'remove_hero_image',
-            'hero_image_shape', 'hero_image_crop',
+            'hero_image_shape', 'hero_image_crop', 'hero_image_fit',
             'hero_btn1_label', 'hero_btn1_icon', 'hero_btn1_link',
             'hero_btn2_label', 'hero_btn2_icon', 'hero_btn2_link',
             'maintenance_mode',
