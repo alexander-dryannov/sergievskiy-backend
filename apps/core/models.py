@@ -157,6 +157,27 @@ class SiteSettings(models.Model):
         blank=True,
         help_text='Заменит иконку в hero-блоке.',
     )
+    hero_image_shape = models.CharField(
+        'форма изображения',
+        max_length=20,
+        default='circle',
+        choices=(
+            ('circle', 'Круг'),
+            ('oval', 'Овал горизонтальный'),
+            ('oval-vertical', 'Овал вертикальный'),
+            ('square', 'Квадрат'),
+            ('rectangle', 'Прямоугольник'),
+            ('vertical', 'Вертикальный'),
+        ),
+        help_text='Форма контейнера изображения на главной.',
+    )
+    hero_image_crop = models.JSONField(
+        'кроп изображения',
+        default=dict,
+        blank=True,
+        help_text='Координаты и размер области кадра в процентах от оригинала. '
+                  'Формат: {"x": 0.5, "y": 0.5, "width": 0.8, "height": 0.8}.',
+    )
 
     # --- Кнопки hero ---
 

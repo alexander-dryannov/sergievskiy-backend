@@ -15,6 +15,7 @@ class SiteSettingsAdmin(admin.ModelAdmin):
             'fields': (
                 'hero_eyebrow', 'hero_title', 'hero_text',
                 'hero_icon', 'hero_image',
+                'hero_image_shape', 'hero_image_crop',
             ),
         }),
         ('Кнопки hero', {
