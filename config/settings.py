@@ -61,6 +61,7 @@ LOCAL_APPS = [
     'apps.news',
     'apps.clergy',
     'apps.contacts',
+    'apps.feasts',
 ]
 
 # daphne должен идти раньше django.contrib.staticfiles — иначе runserver
@@ -289,6 +290,18 @@ NEWS_THUMB_WIDTH = int(os.getenv('NEWS_THUMB_WIDTH', '640'))
 NEWS_WEBP_QUALITY = int(os.getenv('NEWS_WEBP_QUALITY', '82'))
 NEWS_MAX_UPLOAD_MB = int(os.getenv('NEWS_MAX_UPLOAD_MB', '10'))
 NEWS_COMMENT_MAX_LENGTH = int(os.getenv('NEWS_COMMENT_MAX_LENGTH', '2000'))
+
+
+# --- Праздники (раздел) ---
+
+FEAST_IMAGE_WIDTH = int(os.getenv('FEAST_IMAGE_WIDTH', '1600'))
+FEAST_WEBP_QUALITY = int(os.getenv('FEAST_WEBP_QUALITY', '82'))
+FEAST_MAX_UPLOAD_MB = int(os.getenv('FEAST_MAX_UPLOAD_MB', '10'))
+# Окно подсказки при выборе уже существующего праздника: дата может
+# сдвигаться (например, Пасха), поэтому предлагаем ±N дней.
+FEAST_SUGGESTION_WINDOW_DAYS = int(
+    os.getenv('FEAST_SUGGESTION_WINDOW_DAYS', '15')
+)
 
 
 # --- Духовенство (раздел) ---
